@@ -1,5 +1,6 @@
 ﻿using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using MauiMvvmSample.GameMauiObjects;
 using MauiMvvmSample.Models;
 using MauiMvvmSample.Repositories.Interfaces;
 using System;
@@ -13,8 +14,13 @@ namespace MauiMvvmSample.ViewModels
     public partial class GameViewModel : ObservableObject
     {
         private readonly IGameRepository gameRepository;
+        public GameplayVisual gameplayVisual;
+
         [ObservableProperty]
         private SessionData sessionData;
+
+        [ObservableProperty]
+        private string turnLabelText;
         public GameViewModel(IGameRepository gameRepository, SessionData sessionData)
         {
             this.gameRepository = gameRepository;
@@ -26,7 +32,7 @@ namespace MauiMvvmSample.ViewModels
         {
             await Task.Delay(1000);
             sessionData.gameData = await gameRepository.GetByIdAsync(sessionData.gameData.GameId);
-            OnPropertyChanged(nameof(SessionData));
+            updateVisuals();
             if (sessionData.gameData != null)
             {
                 if (sessionData.gameData.GameEnded)
@@ -70,6 +76,24 @@ namespace MauiMvvmSample.ViewModels
             {
                 await Shell.Current.DisplayAlert("Game Result", "unknown", "Home");
                 await Shell.Current.GoToAsync("//home");
+            }
+        }
+        private void updateVisuals()
+        {
+            //update the game data in the gameplay visual and redraw it
+            gameplayVisual.gameData = sessionData.gameData;
+            gameplayVisual.Redraw();
+
+            //update the turn label
+            bool isHost = IsHostPlayer();
+            bool hostPlayerTurn = sessionData.gameData.CurrentGameState.movesPlayed % 2 == 0;
+            if (isHost == hostPlayerTurn)
+            {
+                TurnLabelText = "Your turn";
+            }
+            else
+            {
+                TurnLabelText = "Opponent's turn";
             }
         }
         private bool IsHostPlayer()
@@ -194,6 +218,7 @@ namespace MauiMvvmSample.ViewModels
         private bool gameEndedNormally = false;
         public async Task OnDisappearingAsync() //when the page is closed, we make sure the game is ended with the other player winning
         {
+            // remove our player from the board so that the other player wins on the board
             foreach (var tile in sessionData.gameData.CurrentGameState.Board.Tiles)
             {
                 if (tile.Occupants.Where(o => o is Player p && p.isHostingPlayer == IsHostPlayer()).Any())
@@ -202,6 +227,8 @@ namespace MauiMvvmSample.ViewModels
                 }
             }
             sessionData.gameData.GameEnded = true;
+            // if the user quits the game, we want to make sure the other player wins, so we update the game data in the database
+            // the reason we check if the game ended normally is because if the game ended normally then the game data was already deleted from the database and we don't want to update it again
             if (sessionData.gameData != null && !gameEndedNormally)
             {
                 await gameRepository.UpdateGameAsync(sessionData.gameData);

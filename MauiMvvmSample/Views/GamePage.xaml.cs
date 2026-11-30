@@ -11,6 +11,7 @@ public partial class GamePage : ContentPage
         this.SizeChanged += UpdateSizes;
         this.Loaded += UpdateSizes;
 
+        vm.gameplayVisual = gameplayVisual;
 
         this.Disappearing += async (sender, args) =>
         {

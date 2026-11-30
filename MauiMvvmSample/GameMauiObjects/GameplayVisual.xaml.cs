@@ -41,20 +41,8 @@ public partial class GameplayVisual : ContentView
 		InitializeComponent();
         gameplayGraphicsView.Drawable = new MyDrawable(gameplayGraphicsView);
         LoadImages();
-        DrawingLoop();
     }
-    public static readonly BindableProperty GameDataProperty =
-        BindableProperty.Create(
-            propertyName: nameof(gameData), 
-            returnType: typeof(GameData), 
-            declaringType: typeof(GameplayVisual), 
-            defaultValue: null 
-        );
-    public GameData gameData
-    {
-        get => (GameData)GetValue(GameDataProperty);
-        set => SetValue(GameDataProperty, value);
-    }
+    public GameData gameData { get; set; }
     public class MyDrawable : IDrawable
     {
         public Dictionary<GameDrawableType, IImage> drawableToImage = new Dictionary<GameDrawableType, IImage>();
@@ -194,15 +182,10 @@ public partial class GameplayVisual : ContentView
             return result;
         }
     }
-    public async Task DrawingLoop()
+    public void Redraw()
     {
-        await Task.Delay(500);
-        if (gameplayGraphicsView != null)
-        {
-            ((MyDrawable)gameplayGraphicsView.Drawable).gameData = gameData;
-            gameplayGraphicsView.Invalidate();
-            DrawingLoop();
-        }
+        ((MyDrawable)gameplayGraphicsView.Drawable).gameData = gameData;
+        gameplayGraphicsView.Invalidate();
     }
     public GameResult ApplyMove(Int2 directionOffset, bool firingBullet, int bulletSpeed, bool hostPlayerTurn)
     {
