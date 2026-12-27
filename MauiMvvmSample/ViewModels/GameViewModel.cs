@@ -21,6 +21,12 @@ namespace MauiMvvmSample.ViewModels
 
         [ObservableProperty]
         private string turnLabelText;
+
+        [ObservableProperty]
+        private string hostPlayerHealthText;
+
+        [ObservableProperty]
+        private string nonHostPlayerHealthText;
         public GameViewModel(IGameRepository gameRepository, SessionData sessionData)
         {
             this.gameRepository = gameRepository;
@@ -95,6 +101,26 @@ namespace MauiMvvmSample.ViewModels
             {
                 TurnLabelText = "Opponent's turn";
             }
+
+            //update the health labels
+            foreach (var tile in sessionData.gameData.CurrentGameState.Board.Tiles)
+            {
+                foreach (var occupant in tile.Occupants)
+                {
+                    if (occupant is Player player)
+                    {
+                        if (player.isHostingPlayer)
+                        {
+                            HostPlayerHealthText = $"Host Player Health: {player.Health}";
+                        }
+                        else
+                        {
+                            NonHostPlayerHealthText = $"Non-Host Player Health: {player.Health}";
+                        }
+                    }
+                }
+            }
+
         }
         private bool IsHostPlayer()
         {
