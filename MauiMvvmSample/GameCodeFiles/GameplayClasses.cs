@@ -345,15 +345,29 @@ public class GameState
         }
         else
         {
-            moveBullets();
             if (IsInBounds(targetTilePosition) && Board.Tiles[targetTilePosition.x, targetTilePosition.y].type != TileTerrainType.Wall)
             {
                 GameTile targetTile = Board.Tiles[targetTilePosition.x, targetTilePosition.y];
                 var player = movingPlayerTile.Occupants.First(o => o is Player);
                 movingPlayerTile.Occupants.Remove(player);
                 targetTile.AddOccupant(player);
-                targetTile.handleCollisions(BulletDamage);
+                foreach (var occupant in targetTile.Occupants)
+                {
+                    if (occupant is Bullet bullet)
+                    {
+                        //if the bullet is moving towards the player, the bullet should hit the player
+                        //this is to prevent a player from walking into a bullet moving towards them and not taking damage, since the bullets move after the player moves
+                        if (bullet.directionOffset + targetTilePosition == movingPlayerTile.position)
+                        {
+                            targetTile.handleCollisions(BulletDamage);
+                            //this works because it's impossible for a bullet to be moving towards a player and another bullet to be moving towards the same player from a different direction at the same turn, so we can just handle collisions for the tile and it will handle the bullet hitting the player
+                            break;
+                            //handleCollisions modifies the Occupants list so we have to break to avoid an error
+                        }
+                    }
+                }
             }
+            moveBullets();
         }
         movesPlayed += 1;
         return checkForWinner();
